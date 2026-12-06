@@ -1159,9 +1159,8 @@ export function useWarehouse() {
         void loadComments();
       })
       // Absen
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'absen_harian' }, () => {
-        // Kalau user ini sendiri yang baru update (< 3 detik), skip — state lokal sudah benar
-        // Kalau dari user lain, fetch langsung biar keliatan update-nya
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'absen_harian' }, (payload) => {
+        console.log('Realtime absen_harian fired:', payload, 'isSelfUpdate:', Date.now() - absenLastSelfUpdate.current < 3000);
         const isSelfUpdate = Date.now() - absenLastSelfUpdate.current < 3000;
         if (!isSelfUpdate) void fetchAbsenData();
       })
