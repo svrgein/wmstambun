@@ -170,14 +170,14 @@ export default function AngkutanPage({ w }: Props) {
 
     return (
       <div>
-        <div className="section-header">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
           <div>
-            <div className="section-title">Master Armada ({w.angkutans.length})</div>
-            <div className="section-subtitle">Daftar truk, sopir & kendaraan pengiriman semen.</div>
+            <h1 style={{ fontSize: 18, fontWeight: 700, margin: 0, color: 'var(--text)' }}>Master Armada</h1>
+            <p style={{ fontSize: 12, color: 'var(--muted)', margin: '2px 0 0', fontWeight: 500 }}>{w.angkutans.length} kendaraan</p>
           </div>
           {admin && (
-            <button className="btn btn-primary" onClick={() => w.setModalAngkutan(true)}>
-              <Plus style={{ width: 15, height: 15 }} /> Tambah Angkutan
+            <button className="btn btn-primary btn-sm" onClick={() => w.setModalAngkutan(true)} style={{ fontSize: 12, padding: '6px 12px' }}>
+              <Plus style={{ width: 13, height: 13 }} /> Tambah
             </button>
           )}
         </div>
@@ -189,11 +189,11 @@ export default function AngkutanPage({ w }: Props) {
           </div>
         ) : (
           <>
-            <div className="armada-kpis">
-              {kpiCard(<Users style={{ width: 19, height: 19 }} />, 'kpi-icon-blue', w.angkutans.length, 'Total Armada')}
-              {kpiCard(<Truck style={{ width: 19, height: 19 }} />, 'kpi-icon-green', allReady, 'Siap Berangkat')}
-              {kpiCard(<ClipboardList style={{ width: 19, height: 19 }} />, 'kpi-icon-amber', allJalan, 'Sedang Jalan')}
-              {kpiCard(<Wrench style={{ width: 19, height: 19 }} />, 'kpi-icon-red', allMaint + allOff, 'Maintenance / Off')}
+            <div className="armada-kpis" style={{ gap: 8, marginBottom: 10 }}>
+              {kpiCard(<Users style={{ width: 17, height: 17 }} />, 'kpi-icon-blue', w.angkutans.length, 'Total Armada')}
+              {kpiCard(<Truck style={{ width: 17, height: 17 }} />, 'kpi-icon-green', allReady, 'Siap Berangkat')}
+              {kpiCard(<ClipboardList style={{ width: 17, height: 17 }} />, 'kpi-icon-amber', allJalan, 'Sedang Jalan')}
+              {kpiCard(<Wrench style={{ width: 17, height: 17 }} />, 'kpi-icon-red', allMaint + allOff, 'Maintenance / Off')}
             </div>
 
             <div className="fleet-toolbar">
@@ -285,12 +285,12 @@ export default function AngkutanPage({ w }: Props) {
 
   return (
     <div>
-      <div className="tabs" style={{ marginBottom: '18px' }}>
-        <button className={`tab${view === 'absen' ? ' active' : ''}`} style={{ flex: 1 }} onClick={() => setView('absen')}>
-          <CalendarCheck2 style={{ width: 14, height: 14, marginRight: 6, verticalAlign: -2 }} /> Absen Harian
+      <div className="tabs" style={{ marginBottom: 12 }}>
+        <button className={`tab${view === 'absen' ? ' active' : ''}`} style={{ flex: 1, fontSize: 12, padding: '8px 12px' }} onClick={() => setView('absen')}>
+          <CalendarCheck2 style={{ width: 13, height: 13, marginRight: 5, verticalAlign: -2 }} /> Absen Harian
         </button>
-        <button className={`tab${view === 'master' ? ' active' : ''}`} style={{ flex: 1 }} onClick={() => { setView('master'); setQ(''); }}>
-          <Truck style={{ width: 14, height: 14, marginRight: 6, verticalAlign: -2 }} /> Master Armada
+        <button className={`tab${view === 'master' ? ' active' : ''}`} style={{ flex: 1, fontSize: 12, padding: '8px 12px' }} onClick={() => { setView('master'); setQ(''); }}>
+          <Truck style={{ width: 13, height: 13, marginRight: 5, verticalAlign: -2 }} /> Master Armada
         </button>
       </div>
 
