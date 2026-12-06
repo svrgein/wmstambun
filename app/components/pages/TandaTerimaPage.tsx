@@ -1194,11 +1194,11 @@ export default function TandaTerimaPage({ w }: Props) {
                             <th style={{ width: 32, textAlign: 'center' }}>
                               <input
                                 type="checkbox"
-                                checked={sheetRows.length > 0 && sheetRows.every(r => selectedIds.has(r.id))}
+                                checked={rows.length > 0 && rows.every((r: TandaTerima) => selectedIds.has(r.id))}
                                 onChange={e => {
                                   const next = new Set(selectedIds);
-                                  if (e.target.checked) sheetRows.forEach(r => next.add(r.id));
-                                  else sheetRows.forEach(r => next.delete(r.id));
+                                  if (e.target.checked) rows.forEach((r: TandaTerima) => next.add(r.id));
+                                  else rows.forEach((r: TandaTerima) => next.delete(r.id));
                                   setSelectedIds(next);
                                 }}
                                 style={{ cursor: 'pointer', width: 16, height: 16 }}
