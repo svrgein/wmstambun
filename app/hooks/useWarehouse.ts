@@ -1160,8 +1160,10 @@ export function useWarehouse() {
       })
       // Absen
       .on('postgres_changes', { event: '*', schema: 'public', table: 'absen_harian' }, () => {
-        // Delay fetch — beri waktu state lokal settle dulu sebelum di-overwrite DB
-        setTimeout(() => { void fetchAbsenData(); }, 2000);
+        // Kalau user ini sendiri yang baru update (< 3 detik), skip — state lokal sudah benar
+        // Kalau dari user lain, fetch langsung biar keliatan update-nya
+        const isSelfUpdate = Date.now() - absenLastSelfUpdate.current < 3000;
+        if (!isSelfUpdate) void fetchAbsenData();
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'absen_catatan_harian' }, () => {
         void fetchAbsenData();
@@ -1212,6 +1214,9 @@ export function useWarehouse() {
   // ── Absen: mutasi harian ──
   const absenAdmin = user?.role === 'admin' || user?.role === 'superadmin';
 
+  // Timestamp terakhir user ini sendiri update absen — untuk skip realtime fetch yg terlalu cepat
+  const absenLastSelfUpdate = React.useRef<number>(0);
+
   const toggleAbsenStatus = async (a: Angkutan, tanggal: string, status: 'hadir' | 'tidak', existing?: AbsenHarian | null) => {
     if (!user?.id || !absenAdmin) {
       triggerToast('Akses ditolak: hanya admin yang dapat mengisi absen.', 'error');
@@ -1246,6 +1251,7 @@ export function useWarehouse() {
       return;
     }
     const row = result.data as AbsenHarian;
+    absenLastSelfUpdate.current = Date.now();
     setAbsenRows(prev => {
       const idx = prev.findIndex(r =>
         r.id === row.id ||
