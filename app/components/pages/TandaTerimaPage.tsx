@@ -365,8 +365,12 @@ export default function TandaTerimaPage({ w }: Props) {
   const qTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [riwayatQ, setRiwayatQ] = useState('');
   const [pasteValue, setPasteValue] = useState('');
+  const [pastePrintDate, setPastePrintDate] = useState(today()); // tanggal untuk paste, terpisah dari filter
   const [saving, setSaving] = useState(false);
   const [showPaste, setShowPaste] = useState(false);
+  // Bulk selection
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkMoveAngkutan, setBulkMoveAngkutan] = useState('');
   const [mode, setMode] = useState<QuickMode>('kirim');
   const [quickSdo, setQuickSdo] = useState('');
   const quickRef = useRef<HTMLInputElement>(null);
@@ -595,7 +599,7 @@ export default function TandaTerimaPage({ w }: Props) {
       const existSet = new Set((existing || []).map(e => e.sdo as string));
       const ak = selectedAngkutan.trim();
       const toInsert = rows.filter(r => !existSet.has(r.sdo)).map(r => ({
-        print_date: selectedDate, angkutan: ak, order_date: r.order_date, sdo: r.sdo,
+        print_date: pastePrintDate, angkutan: ak, order_date: r.order_date, sdo: r.sdo,
         jadwal_kirim: r.jadwal_kirim, customer_code: r.customer_code, customer: r.customer,
         adres: r.adres, destination: r.destination, cement_type: r.cement_type,
         pack: r.pack, contractor: r.contractor, qty: r.qty, status_kirim: 'belum', status_setoran: 'belum', created_by: w.user!.id,
@@ -611,7 +615,7 @@ export default function TandaTerimaPage({ w }: Props) {
       }
       for (const r of toUpdate) {
         const { error } = await supa.from('tanda_terima').update({
-          print_date: selectedDate, angkutan: ak, order_date: r.order_date,
+          print_date: pastePrintDate, angkatan: ak, order_date: r.order_date,
           jadwal_kirim: r.jadwal_kirim, customer_code: r.customer_code, customer: r.customer,
           adres: r.adres, destination: r.destination, cement_type: r.cement_type, pack: r.pack, contractor: r.contractor, qty: r.qty,
         }).eq('sdo', r.sdo);
@@ -682,6 +686,33 @@ export default function TandaTerimaPage({ w }: Props) {
     if (error) { w.triggerToast(`Gagal hapus: ${error.message}`, 'error'); return; }
     await supa.from('audit_log').insert({ user_id: w.user.id, tabel: 'tanda_terima', aksi: 'DELETE', ringkasan: `Hapus SDO ${r.sdo}` });
     w.triggerToast(`SDO ${r.sdo} dihapus.`);
+    await loadRecords();
+  };
+
+  // Bulk actions
+  const bulkDelete = async () => {
+    if (!w.user || selectedIds.size === 0) return;
+    if (!confirm(`Hapus ${selectedIds.size} SDO terpilih?\nData tidak bisa dikembalikan.`)) return;
+    const ids = Array.from(selectedIds);
+    const { error } = await supa.from('tanda_terima').delete().in('id', ids);
+    if (error) { w.triggerToast(`Gagal hapus: ${error.message}`, 'error'); return; }
+    await supa.from('audit_log').insert({ user_id: w.user.id, tabel: 'tanda_terima', aksi: 'DELETE', ringkasan: `Hapus bulk ${ids.length} SDO` });
+    w.triggerToast(`${ids.length} SDO dihapus.`);
+    setSelectedIds(new Set());
+    await loadRecords();
+  };
+
+  const bulkMove = async () => {
+    if (!w.user || selectedIds.size === 0 || !bulkMoveAngkutan.trim()) return;
+    const ak = bulkMoveAngkutan.trim();
+    if (!confirm(`Pindah ${selectedIds.size} SDO ke ${ak}?`)) return;
+    const ids = Array.from(selectedIds);
+    const { error } = await supa.from('tanda_terima').update({ angkutan: ak }).in('id', ids);
+    if (error) { w.triggerToast(`Gagal pindah: ${error.message}`, 'error'); return; }
+    await supa.from('audit_log').insert({ user_id: w.user.id, tabel: 'tanda_terima', aksi: 'UPDATE', ringkasan: `Pindah bulk ${ids.length} SDO → ${ak}` });
+    w.triggerToast(`${ids.length} SDO → ${ak}`);
+    setSelectedIds(new Set());
+    setBulkMoveAngkutan('');
     await loadRecords();
   };
 
@@ -856,7 +887,12 @@ export default function TandaTerimaPage({ w }: Props) {
             </button>
           </div>
           {view === 'harian' && admin && (
-            <button className="btn btn-ghost btn-sm" onClick={() => setShowPaste(s => !s)} style={{ fontSize: 12 }}>
+            <button className="btn btn-ghost btn-sm" onClick={() => {
+              setShowPaste(s => {
+                if (!s) setPastePrintDate(today()); // reset ke hari ini saat dibuka
+                return !s;
+              });
+            }} style={{ fontSize: 12 }}>
               <ClipboardPaste style={{ width: 13, height: 13 }} /> Paste
             </button>
           )}
@@ -890,6 +926,46 @@ export default function TandaTerimaPage({ w }: Props) {
                   {blomSetor && ' ✕'}
                 </button>
               )}
+            </div>
+          )}
+
+          {/* ── BULK ACTION BAR ── */}
+          {selectedIds.size > 0 && admin && (
+            <div style={{
+              display: 'flex', gap: 10, padding: '10px 14px', marginBottom: 12,
+              background: 'var(--accent)', borderRadius: 10,
+              alignItems: 'center', flexWrap: 'wrap',
+            }}>
+              <span style={{ fontSize: 13, fontWeight: 700, color: '#211500' }}>
+                {selectedIds.size} dipilih
+              </span>
+              <button
+                className="btn btn-ghost btn-sm"
+                onClick={() => void bulkDelete()}
+                style={{ background: 'var(--danger)', color: '#fff', fontSize: 12 }}>
+                Hapus ({selectedIds.size})
+              </button>
+              <input
+                placeholder="Pindah ke angkutan..."
+                list="bulk-angkutan-list"
+                value={bulkMoveAngkutan}
+                onChange={e => setBulkMoveAngkutan(e.target.value)}
+                style={{ flex: '1 1 180px', fontSize: 12, padding: '6px 10px' }}
+              />
+              <datalist id="bulk-angkutan-list">{angkutanNames.map(n => <option key={n} value={n} />)}</datalist>
+              <button
+                className="btn btn-primary btn-sm"
+                onClick={() => void bulkMove()}
+                disabled={!bulkMoveAngkutan.trim()}
+                style={{ fontSize: 12 }}>
+                Pindah ({selectedIds.size})
+              </button>
+              <button
+                className="btn btn-ghost btn-sm"
+                onClick={() => setSelectedIds(new Set())}
+                style={{ marginLeft: 'auto', fontSize: 12 }}>
+                Batal
+              </button>
             </div>
           )}
 
@@ -1020,8 +1096,26 @@ export default function TandaTerimaPage({ w }: Props) {
           {admin && showPaste && (
             <div className="card" style={{ padding: '12px 14px', marginBottom: 14 }}>
               <div className="flex-between" style={{ marginBottom: 8 }}>
-                <div className="card-title">Paste DO — {fmtDate(selectedDate)}</div>
+                <div className="card-title">Paste DO</div>
                 <button className="btn btn-ghost btn-sm icon-btn" onClick={() => setShowPaste(false)}><X size={14} /></button>
+              </div>
+              <div className="flex-row" style={{ gap: 8, flexWrap: 'wrap', marginBottom: 8, alignItems: 'center' }}>
+                <label className="text-muted text-sm" style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Tanggal Print</label>
+                <input
+                  aria-label="Tanggal print"
+                  type="date"
+                  value={pastePrintDate}
+                  onChange={e => setPastePrintDate(e.target.value)}
+                  style={{ width: 150, fontSize: 13, padding: '6px 8px' }}
+                />
+                {pastePrintDate !== today() && (
+                  <button
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => setPastePrintDate(today())}
+                    style={{ fontSize: 11, padding: '4px 8px' }}>
+                    Reset ke Hari Ini
+                  </button>
+                )}
               </div>
               <div className="flex-row" style={{ gap: 8, flexWrap: 'wrap', marginBottom: 8, alignItems: 'center' }}>
                 <label className="text-muted text-sm" style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>Angkutan</label>
@@ -1096,6 +1190,21 @@ export default function TandaTerimaPage({ w }: Props) {
                     <table>
                       <thead>
                         <tr>
+                          {admin && (
+                            <th style={{ width: 32, textAlign: 'center' }}>
+                              <input
+                                type="checkbox"
+                                checked={sheetRows.length > 0 && sheetRows.every(r => selectedIds.has(r.id))}
+                                onChange={e => {
+                                  const next = new Set(selectedIds);
+                                  if (e.target.checked) sheetRows.forEach(r => next.add(r.id));
+                                  else sheetRows.forEach(r => next.delete(r.id));
+                                  setSelectedIds(next);
+                                }}
+                                style={{ cursor: 'pointer', width: 16, height: 16 }}
+                              />
+                            </th>
+                          )}
                           <th style={{ width: 26 }}>#</th>
                           <th className="tt-col-date">PRINT</th>
                           <th className="tt-col-date">ORDER</th>
@@ -1119,6 +1228,21 @@ export default function TandaTerimaPage({ w }: Props) {
                             <tr key={r.id} data-tt-row={r.id}
                               className={highlightId === r.id ? 'tt-flash' : undefined}
                               style={r.status_kirim === 'batal' ? { opacity: 0.45 } : undefined}>
+                              {admin && (
+                                <td style={{ textAlign: 'center', width: 32 }}>
+                                  <input
+                                    type="checkbox"
+                                    checked={selectedIds.has(r.id)}
+                                    onChange={e => {
+                                      const next = new Set(selectedIds);
+                                      if (e.target.checked) next.add(r.id);
+                                      else next.delete(r.id);
+                                      setSelectedIds(next);
+                                    }}
+                                    style={{ cursor: 'pointer', width: 16, height: 16 }}
+                                  />
+                                </td>
+                              )}
                               <td style={{ textAlign: 'center', color: 'var(--muted)', fontSize: 11 }}>{i + 1}</td>
                               <td className="tt-col-date" style={{ whiteSpace: 'nowrap', color: 'var(--text-sub)' }}>{fmtDate(r.print_date)}</td>
                               <td className="tt-col-date" style={{ whiteSpace: 'nowrap', color: 'var(--text-sub)' }}>{r.order_date ? fmtDate(r.order_date) : '—'}</td>
