@@ -293,6 +293,22 @@ const COMPACT_CSS = `
 .tt-alert-chip.active-warn   { background: rgba(255,194,51,0.12); border-color: var(--warn); }
 .tt-alert-chip .num { font-size: 13px; font-weight: 900; }
 
+/* ─── custom checkbox ─── */
+.tt-checkbox {
+  appearance: none; width: 18px; height: 18px; border: 2px solid var(--border);
+  border-radius: 4px; cursor: pointer; position: relative;
+  background: var(--card); transition: all 0.15s ease;
+}
+.tt-checkbox:hover { border-color: var(--accent); }
+.tt-checkbox:checked {
+  background: var(--accent); border-color: var(--accent);
+}
+.tt-checkbox:checked::after {
+  content: '✓'; position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%); color: #211500;
+  font-size: 13px; font-weight: 900; line-height: 1;
+}
+
 /* ─── filter toolbar ─── */
 .tt-toolbar {
   display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
@@ -849,51 +865,46 @@ export default function TandaTerimaPage({ w }: Props) {
       <style>{COMPACT_CSS}</style>
 
       {/* ── HEADER ── */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <h1 style={{ fontSize: 20, fontWeight: 700, margin: 0, color: 'var(--text)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <h1 style={{ fontSize: 18, fontWeight: 700, margin: 0, color: 'var(--text)' }}>
             Tanda Terima DO
           </h1>
           {view === 'harian' && !allDates && !rangeMode && (
-            <span style={{ fontSize: 13, color: 'var(--muted)', fontWeight: 500 }}>
-              {monthLabel(selectedDate)} · {fmtDate(selectedDate)} · {dayRows.length} DO
+            <span style={{ fontSize: 12, color: 'var(--muted)', fontWeight: 500 }}>
+              {fmtDate(selectedDate)} · {dayRows.length} DO
             </span>
           )}
           {view === 'harian' && allDates && (
-            <span style={{ fontSize: 13, color: 'var(--muted)', fontWeight: 500 }}>
+            <span style={{ fontSize: 12, color: 'var(--muted)', fontWeight: 500 }}>
               {loadedMonths.length} bulan · {(records || []).length} DO
             </span>
           )}
           {view === 'harian' && rangeMode && rangeDari && rangeSampai && (
-            <span style={{ fontSize: 13, color: 'var(--muted)', fontWeight: 500 }}>
-              {fmtDate(rangeDari)} — {fmtDate(rangeSampai)} · {dayRows.length} DO
-            </span>
-          )}
-          {view === 'riwayat' && (
-            <span style={{ fontSize: 13, color: 'var(--muted)', fontWeight: 500 }}>
-              Riwayat per toko
+            <span style={{ fontSize: 12, color: 'var(--muted)', fontWeight: 500 }}>
+              {fmtDate(rangeDari)}—{fmtDate(rangeSampai)} · {dayRows.length} DO
             </span>
           )}
         </div>
         <div className="flex-row" style={{ gap: 6 }}>
           <div className="seg" style={{ width: 'auto' }}>
             <button type="button"
-              style={{ background: view === 'harian' ? 'var(--accent)' : 'transparent', color: view === 'harian' ? '#211500' : 'var(--muted)', fontSize: 12 }}
+              style={{ background: view === 'harian' ? 'var(--accent)' : 'transparent', color: view === 'harian' ? '#211500' : 'var(--muted)', fontSize: 11, padding: '4px 10px' }}
               onClick={() => setView('harian')}>Harian</button>
             <button type="button"
-              style={{ background: view === 'riwayat' ? 'var(--accent)' : 'transparent', color: view === 'riwayat' ? '#211500' : 'var(--muted)', fontSize: 12 }}
+              style={{ background: view === 'riwayat' ? 'var(--accent)' : 'transparent', color: view === 'riwayat' ? '#211500' : 'var(--muted)', fontSize: 11, padding: '4px 10px' }}
               onClick={() => setView('riwayat')}>
-              <History style={{ width: 12, height: 12 }} /> Riwayat
+              <History style={{ width: 11, height: 11 }} /> Riwayat
             </button>
           </div>
           {view === 'harian' && admin && (
             <button className="btn btn-ghost btn-sm" onClick={() => {
               setShowPaste(s => {
-                if (!s) setPastePrintDate(today()); // reset ke hari ini saat dibuka
+                if (!s) setPastePrintDate(today());
                 return !s;
               });
-            }} style={{ fontSize: 12 }}>
-              <ClipboardPaste style={{ width: 13, height: 13 }} /> Paste
+            }} style={{ fontSize: 11, padding: '4px 10px' }}>
+              <ClipboardPaste style={{ width: 12, height: 12 }} /> Paste
             </button>
           )}
         </div>
@@ -932,17 +943,17 @@ export default function TandaTerimaPage({ w }: Props) {
           {/* ── BULK ACTION BAR ── */}
           {selectedIds.size > 0 && admin && (
             <div style={{
-              display: 'flex', gap: 10, padding: '10px 14px', marginBottom: 12,
-              background: 'var(--accent)', borderRadius: 10,
+              display: 'flex', gap: 8, padding: '8px 12px', marginBottom: 8,
+              background: 'var(--accent)', borderRadius: 8,
               alignItems: 'center', flexWrap: 'wrap',
             }}>
-              <span style={{ fontSize: 13, fontWeight: 700, color: '#211500' }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: '#211500' }}>
                 {selectedIds.size} dipilih
               </span>
               <button
                 className="btn btn-ghost btn-sm"
                 onClick={() => void bulkDelete()}
-                style={{ background: 'var(--danger)', color: '#fff', fontSize: 12 }}>
+                style={{ background: 'var(--danger)', color: '#fff', fontSize: 11, padding: '4px 10px' }}>
                 Hapus ({selectedIds.size})
               </button>
               <input
@@ -950,20 +961,20 @@ export default function TandaTerimaPage({ w }: Props) {
                 list="bulk-angkutan-list"
                 value={bulkMoveAngkutan}
                 onChange={e => setBulkMoveAngkutan(e.target.value)}
-                style={{ flex: '1 1 180px', fontSize: 12, padding: '6px 10px' }}
+                style={{ flex: '1 1 160px', fontSize: 11, padding: '5px 8px' }}
               />
               <datalist id="bulk-angkutan-list">{angkutanNames.map(n => <option key={n} value={n} />)}</datalist>
               <button
                 className="btn btn-primary btn-sm"
                 onClick={() => void bulkMove()}
                 disabled={!bulkMoveAngkutan.trim()}
-                style={{ fontSize: 12 }}>
+                style={{ fontSize: 11, padding: '4px 10px' }}>
                 Pindah ({selectedIds.size})
               </button>
               <button
                 className="btn btn-ghost btn-sm"
                 onClick={() => setSelectedIds(new Set())}
-                style={{ marginLeft: 'auto', fontSize: 12 }}>
+                style={{ marginLeft: 'auto', fontSize: 11, padding: '4px 8px' }}>
                 Batal
               </button>
             </div>
@@ -1194,6 +1205,7 @@ export default function TandaTerimaPage({ w }: Props) {
                             <th style={{ width: 32, textAlign: 'center' }}>
                               <input
                                 type="checkbox"
+                                className="tt-checkbox"
                                 checked={rows.length > 0 && rows.every((r: TandaTerima) => selectedIds.has(r.id))}
                                 onChange={e => {
                                   const next = new Set(selectedIds);
@@ -1201,7 +1213,6 @@ export default function TandaTerimaPage({ w }: Props) {
                                   else rows.forEach((r: TandaTerima) => next.delete(r.id));
                                   setSelectedIds(next);
                                 }}
-                                style={{ cursor: 'pointer', width: 16, height: 16 }}
                               />
                             </th>
                           )}
@@ -1232,6 +1243,7 @@ export default function TandaTerimaPage({ w }: Props) {
                                 <td style={{ textAlign: 'center', width: 32 }}>
                                   <input
                                     type="checkbox"
+                                    className="tt-checkbox"
                                     checked={selectedIds.has(r.id)}
                                     onChange={e => {
                                       const next = new Set(selectedIds);
@@ -1239,7 +1251,6 @@ export default function TandaTerimaPage({ w }: Props) {
                                       else next.delete(r.id);
                                       setSelectedIds(next);
                                     }}
-                                    style={{ cursor: 'pointer', width: 16, height: 16 }}
                                   />
                                 </td>
                               )}
