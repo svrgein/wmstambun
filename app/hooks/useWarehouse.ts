@@ -295,8 +295,12 @@ export function useWarehouse() {
   // ── Absen angkutan harian ──
   const fetchAbsenData = async () => {
     if (!user) return;
+    // Ambil 3 bulan terakhir — cukup untuk operasional, hindari limit 1000 Supabase
+    const threeMonthsAgo = new Date();
+    threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
+    const fromDate = threeMonthsAgo.toISOString().split('T')[0];
     const [rowsRes, notesRes] = await Promise.all([
-      supabase.from('absen_harian').select('*').order('tanggal'),
+      supabase.from('absen_harian').select('*').gte('tanggal', fromDate).order('tanggal', { ascending: false }),
       supabase.from('absen_catatan_harian').select('*'),
     ]);
     if (!rowsRes.error) setAbsenRows(rowsRes.data as AbsenHarian[]);
