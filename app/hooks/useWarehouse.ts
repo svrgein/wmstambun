@@ -1234,26 +1234,17 @@ export function useWarehouse() {
     const result = found
       ? await supabase.from('absen_harian').update({ ...payload, updated_at: new Date().toISOString() }).eq('id', found.id).select().single()
       : await supabase.from('absen_harian')
-          .upsert({ ...upsertPayload, created_by: user.id }, { onConflict: 'angkutan_id,tanggal' })
+          .upsert({ ...upsertPayload }, { onConflict: 'angkutan_id,tanggal', ignoreDuplicates: false })
           .select().single();
     if (result.error) {
       triggerToast(`Gagal ubah absen: ${result.error.message}`, 'error');
       return;
     }
-    const row = result.data as AbsenHarian;
-    // Refresh dari DB — lebih aman daripada update state manual
-    setAbsenRows(prev => {
-      const idx = prev.findIndex(r => r.id === row.id || (r.angkutan_id === row.angkutan_id && r.tanggal === row.tanggal));
-      if (idx !== -1) {
-        const next = [...prev];
-        next[idx] = row;
-        return next;
-      }
-      return [...prev, row];
-    });
+    // Langsung fetch ulang dari DB — lebih aman daripada update state manual
+    await fetchAbsenData();
     await supabase.from('audit_log').insert({
       user_id: user.id, tabel: 'absen_harian', aksi: found ? 'UPDATE' : 'INSERT',
-      ringkasan: `Absen ${tanggal} — ${a.nama_sopir} (${a.nama_angkutan}) → ${status === 'hadir' ? `Hadir · ${row.jumlah_pallet ?? 0} pallet` : 'Tidak Hadir'}`,
+      ringkasan: `Absen ${tanggal} — ${a.nama_sopir} (${a.nama_angkutan}) → ${status === 'hadir' ? `Hadir · ${(result.data as AbsenHarian).jumlah_pallet ?? 0} pallet` : 'Tidak Hadir'}`,
     });
     triggerToast(`${a.nama_sopir}: ${status === 'hadir' ? 'Hadir' : 'Tidak Hadir'} (${tanggal})`);
   };
@@ -1285,7 +1276,7 @@ export function useWarehouse() {
       result = await supabase.from('absen_harian').update({ ...input, updated_at: new Date().toISOString() }).eq('id', id).select().single();
     } else {
       result = await supabase.from('absen_harian')
-        .upsert({ ...input, created_by: user.id, updated_at: new Date().toISOString() }, { onConflict: 'angkutan_id,tanggal' })
+        .upsert({ ...input, created_by: user.id, updated_at: new Date().toISOString() }, { onConflict: 'angkutan_id,tanggal', ignoreDuplicates: false })
         .select().single();
     }
     if (result.error) {
@@ -1293,14 +1284,8 @@ export function useWarehouse() {
       return null;
     }
     const row = result.data as AbsenHarian;
-    // Match by id ATAU by angkutan_id+tanggal (upsert bisa kembalikan row yang sudah ada)
-    setAbsenRows(prev => {
-      const idx = prev.findIndex(r => r.id === row.id || (r.angkutan_id === row.angkutan_id && r.tanggal === row.tanggal));
-      if (idx === -1) return [...prev, row];
-      const next = [...prev];
-      next[idx] = row;
-      return next;
-    });
+    // Fetch ulang dari DB untuk sync state
+    await fetchAbsenData();
     await supabase.from('audit_log').insert({
       user_id: user.id, tabel: 'absen_harian', aksi: id ? 'UPDATE' : 'INSERT',
       ringkasan: `Absen ${row.tanggal} ${row.jenis === 'bantuan' ? '(bantuan) ' : ''}${row.nama_sopir} → ${row.status === 'hadir' ? `Hadir · ${row.jumlah_pallet ?? 0} pallet${row.asal_pallet === 'gudang_lain' ? ' (bawa dari gudang lain)' : ''}` : 'Tidak Hadir'}${row.catatan ? ` — ${row.catatan}` : ''}`,
