@@ -1143,7 +1143,7 @@ export function useWarehouse() {
     let fetchAllTimer: ReturnType<typeof setTimeout> | null = null;
     const debouncedFetchAll = () => {
       if (fetchAllTimer) clearTimeout(fetchAllTimer);
-      fetchAllTimer = setTimeout(() => { void fetchAll(); }, 600);
+      fetchAllTimer = setTimeout(() => { void fetchAll(); }, 1500);
     };
     const channel = supabase
       .channel(`wms-realtime-${user.id}`)
@@ -1218,25 +1218,39 @@ export function useWarehouse() {
       jumlah_pallet: status === 'hadir' ? (found?.jumlah_pallet ?? DEFAULT_PALLET_SUPIR) : null,
       asal_pallet: status === 'hadir' ? (found?.asal_pallet ?? 'gudang_kita') : null,
     };
+    // Pakai upsert onConflict — aman meski state lokal belum ter-update
+    const upsertPayload = {
+      tanggal,
+      angkutan_id: a.id,
+      jenis: 'reguler' as const,
+      nama_sopir: a.nama_sopir,
+      nama_angkutan: a.nama_angkutan,
+      no_polisi: a.no_polisi || null,
+      kapasitas_zak: a.kapasitas_zak,
+      ...payload,
+      updated_at: new Date().toISOString(),
+      ...(found ? {} : { created_by: user.id }),
+    };
     const result = found
       ? await supabase.from('absen_harian').update({ ...payload, updated_at: new Date().toISOString() }).eq('id', found.id).select().single()
-      : await supabase.from('absen_harian').insert({
-        tanggal,
-        angkutan_id: a.id,
-        jenis: 'reguler',
-        nama_sopir: a.nama_sopir,
-        nama_angkutan: a.nama_angkutan,
-        no_polisi: a.no_polisi || null,
-        kapasitas_zak: a.kapasitas_zak,
-        ...payload,
-        created_by: user.id,
-      }).select().single();
+      : await supabase.from('absen_harian')
+          .upsert({ ...upsertPayload, created_by: user.id }, { onConflict: 'angkutan_id,tanggal' })
+          .select().single();
     if (result.error) {
       triggerToast(`Gagal ubah absen: ${result.error.message}`, 'error');
       return;
     }
     const row = result.data as AbsenHarian;
-    setAbsenRows(prev => (found ? prev.map(r => (r.id === row.id ? row : r)) : [...prev, row]));
+    // Refresh dari DB — lebih aman daripada update state manual
+    setAbsenRows(prev => {
+      const idx = prev.findIndex(r => r.id === row.id || (r.angkutan_id === row.angkutan_id && r.tanggal === row.tanggal));
+      if (idx !== -1) {
+        const next = [...prev];
+        next[idx] = row;
+        return next;
+      }
+      return [...prev, row];
+    });
     await supabase.from('audit_log').insert({
       user_id: user.id, tabel: 'absen_harian', aksi: found ? 'UPDATE' : 'INSERT',
       ringkasan: `Absen ${tanggal} — ${a.nama_sopir} (${a.nama_angkutan}) → ${status === 'hadir' ? `Hadir · ${row.jumlah_pallet ?? 0} pallet` : 'Tidak Hadir'}`,
@@ -1265,27 +1279,23 @@ export function useWarehouse() {
       triggerToast('Akses ditolak: hanya admin yang dapat mengubah absen.', 'error');
       return null;
     }
-    // Kalau insert baru, cek dulu existing untuk angkutan_id + tanggal — hindari double
+    // Pakai upsert — aman meski state lokal belum ter-update dari realtime
     let result;
     if (id) {
       result = await supabase.from('absen_harian').update({ ...input, updated_at: new Date().toISOString() }).eq('id', id).select().single();
     } else {
-      const existing = input.angkutan_id
-        ? absenRows.find(r => r.angkutan_id === input.angkutan_id && r.tanggal === input.tanggal)
-        : null;
-      if (existing) {
-        result = await supabase.from('absen_harian').update({ ...input, updated_at: new Date().toISOString() }).eq('id', existing.id).select().single();
-      } else {
-        result = await supabase.from('absen_harian').insert({ ...input, created_by: user.id }).select().single();
-      }
+      result = await supabase.from('absen_harian')
+        .upsert({ ...input, created_by: user.id, updated_at: new Date().toISOString() }, { onConflict: 'angkutan_id,tanggal' })
+        .select().single();
     }
     if (result.error) {
       triggerToast(`Gagal simpan absen: ${result.error.message}`, 'error');
       return null;
     }
     const row = result.data as AbsenHarian;
+    // Match by id ATAU by angkutan_id+tanggal (upsert bisa kembalikan row yang sudah ada)
     setAbsenRows(prev => {
-      const idx = prev.findIndex(r => r.id === row.id);
+      const idx = prev.findIndex(r => r.id === row.id || (r.angkutan_id === row.angkutan_id && r.tanggal === row.tanggal));
       if (idx === -1) return [...prev, row];
       const next = [...prev];
       next[idx] = row;

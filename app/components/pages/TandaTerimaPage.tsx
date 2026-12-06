@@ -386,14 +386,23 @@ export default function TandaTerimaPage({ w }: Props) {
   const [dateMode, setDateMode] = useState<'print' | 'delv'>('print');
   const [blomSetor, setBlomSetor] = useState(false);
   const [exporting, setExporting] = useState<string | null>(null);
+  const [loadedMonths, setLoadedMonths] = useState<string[]>(() => [new Date().toISOString().slice(0, 7)]);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   const admin = isAdmin(w.user?.role);
   const supa = w.supabase;
-  // today() dipanggil sekali per render cycle, bukan per baris
   const todayDate = useMemo(() => today(), []);
 
-  const loadRecords = async () => {
-    // Supabase default max 1000 per request — loop sampai semua data ter-load
+  const loadRecords = async (months?: string[]) => {
+    const activeMonths = months ?? loadedMonths;
+    // Hitung range: dari awal bulan paling lama sampai akhir bulan paling baru
+    const sorted = [...activeMonths].sort();
+    const fromDate = sorted[0] + '-01';
+    // akhir bulan terakhir — ambil bulan berikutnya hari ke-0 = hari terakhir bulan ini
+    const lastMonth = sorted[sorted.length - 1];
+    const [y, m] = lastMonth.split('-').map(Number);
+    const toDate = new Date(y, m, 0).toISOString().split('T')[0]; // last day of last month
+
     const allData: TandaTerima[] = [];
     const PAGE = 1000;
     let from = 0;
@@ -401,8 +410,10 @@ export default function TandaTerimaPage({ w }: Props) {
       const { data, error } = await supa
         .from('tanda_terima')
         .select('*')
+        .gte('print_date', fromDate)
+        .lte('print_date', toDate)
         .order('print_date', { ascending: true })
-        .order('created_at', { ascending: true })  // preserve urutan paste
+        .order('created_at', { ascending: true })
         .range(from, from + PAGE - 1);
       if (error) {
         const msg = error.message || '';
@@ -413,11 +424,25 @@ export default function TandaTerimaPage({ w }: Props) {
         setRecords([]); return;
       }
       allData.push(...(data as TandaTerima[]));
-      if (!data || data.length < PAGE) break; // sudah semua
+      if (!data || data.length < PAGE) break;
       from += PAGE;
     }
     setMissingTable(false);
     setRecords(allData);
+  };
+
+  // Muat bulan sebelumnya
+  const loadPrevMonth = async () => {
+    setLoadingMore(true);
+    const sorted = [...loadedMonths].sort();
+    const oldest = sorted[0]; // 'YYYY-MM'
+    const [y, m] = oldest.split('-').map(Number);
+    const prev = new Date(y, m - 2, 1); // bulan sebelumnya
+    const prevStr = prev.toISOString().slice(0, 7); // 'YYYY-MM'
+    const newMonths = [prevStr, ...loadedMonths];
+    setLoadedMonths(newMonths);
+    await loadRecords(newMonths);
+    setLoadingMore(false);
   };
 
   useEffect(() => {
@@ -802,6 +827,11 @@ export default function TandaTerimaPage({ w }: Props) {
               : rangeMode && rangeDari && rangeSampai ? `${fmtDate(rangeDari)} — ${fmtDate(rangeSampai)} · ${dayRows.length} DO`
               : dateMode === 'delv' ? `Kirim ${fmtDate(selectedDate)}`
               : `${monthLabel(selectedDate)} · ${fmtDate(selectedDate)}`}
+            {view === 'harian' && (
+              <span style={{ marginLeft: 8, color: 'var(--muted)', fontSize: 11 }}>
+                · dimuat {loadedMonths.length} bulan ({(records || []).length} DO)
+              </span>
+            )}
           </div>
         </div>
         <div className="flex-row" style={{ gap: 6, flexWrap: 'wrap' }}>
@@ -869,7 +899,7 @@ export default function TandaTerimaPage({ w }: Props) {
 
             <div className="tt-toolbar-sep" />
 
-            {/* Mode rentang waktu */}
+            {/* Mode — Hari / Range / dropdown rentang */}
             <div className="seg" style={{ width: 'auto' }}>
               <button type="button"
                 style={{ background: !rangeMode && !allDates ? 'var(--card3)' : 'transparent', color: !rangeMode && !allDates ? 'var(--text)' : 'var(--muted)' }}
@@ -877,10 +907,39 @@ export default function TandaTerimaPage({ w }: Props) {
               <button type="button"
                 style={{ background: rangeMode ? 'var(--accent2)' : 'transparent', color: rangeMode ? '#fff' : 'var(--muted)' }}
                 onClick={() => { setRangeMode(true); setAllDates(false); }}>Range</button>
-              <button type="button"
-                style={{ background: allDates ? 'var(--accent)' : 'transparent', color: allDates ? '#211500' : 'var(--muted)' }}
-                onClick={() => { setAllDates(true); setRangeMode(false); }}>Semua</button>
             </div>
+
+            {/* Dropdown rentang — gantiin tombol "Semua" */}
+            <select
+              aria-label="Rentang data"
+              value={allDates ? loadedMonths.length === 1 ? '1' : loadedMonths.length === 3 ? '3' : loadedMonths.length === 6 ? '6' : 'all' : '0'}
+              onChange={async e => {
+                const val = e.target.value;
+                if (val === '0') { setAllDates(false); setRangeMode(false); return; }
+                setAllDates(true); setRangeMode(false);
+                const now = new Date();
+                const months: string[] = [];
+                const n = val === 'all' ? 24 : Number(val);
+                for (let i = 0; i < n; i++) {
+                  const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                  months.push(d.toISOString().slice(0, 7));
+                }
+                setLoadedMonths(months);
+                await loadRecords(months);
+              }}
+              style={{
+                padding: '4px 8px', fontSize: 12, fontWeight: 700,
+                background: allDates ? 'var(--accent)' : 'var(--card2)',
+                color: allDates ? '#211500' : 'var(--text-sub)',
+                border: '1px solid var(--border)', borderRadius: 7,
+                cursor: 'pointer', fontFamily: 'inherit',
+              }}>
+              <option value="0">Hari ini</option>
+              <option value="1">Bulan ini</option>
+              <option value="3">3 Bulan</option>
+              <option value="6">6 Bulan</option>
+              <option value="all">Semua</option>
+            </select>
 
             {/* Input tanggal */}
             {!rangeMode && !allDates && (
