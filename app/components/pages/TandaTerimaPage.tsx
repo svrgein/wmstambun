@@ -818,37 +818,46 @@ export default function TandaTerimaPage({ w }: Props) {
       <style>{COMPACT_CSS}</style>
 
       {/* ── HEADER ── */}
-      <div className="section-header" style={{ marginBottom: '12px' }}>
-        <div>
-          <div className="section-title">Tanda Terima DO</div>
-          <div className="section-subtitle">
-            {view === 'riwayat' ? 'Riwayat per toko · semua tanggal'
-              : allDates ? `Semua · ${(records || []).length} SDO`
-              : rangeMode && rangeDari && rangeSampai ? `${fmtDate(rangeDari)} — ${fmtDate(rangeSampai)} · ${dayRows.length} DO`
-              : dateMode === 'delv' ? `Kirim ${fmtDate(selectedDate)}`
-              : `${monthLabel(selectedDate)} · ${fmtDate(selectedDate)}`}
-            {view === 'harian' && (
-              <span style={{ marginLeft: 8, color: 'var(--muted)', fontSize: 11 }}>
-                · dimuat {loadedMonths.length} bulan ({(records || []).length} DO)
-              </span>
-            )}
-          </div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <h1 style={{ fontSize: 20, fontWeight: 700, margin: 0, color: 'var(--text)' }}>
+            Tanda Terima DO
+          </h1>
+          {view === 'harian' && !allDates && !rangeMode && (
+            <span style={{ fontSize: 13, color: 'var(--muted)', fontWeight: 500 }}>
+              {monthLabel(selectedDate)} · {fmtDate(selectedDate)} · {dayRows.length} DO
+            </span>
+          )}
+          {view === 'harian' && allDates && (
+            <span style={{ fontSize: 13, color: 'var(--muted)', fontWeight: 500 }}>
+              {loadedMonths.length} bulan · {(records || []).length} DO
+            </span>
+          )}
+          {view === 'harian' && rangeMode && rangeDari && rangeSampai && (
+            <span style={{ fontSize: 13, color: 'var(--muted)', fontWeight: 500 }}>
+              {fmtDate(rangeDari)} — {fmtDate(rangeSampai)} · {dayRows.length} DO
+            </span>
+          )}
+          {view === 'riwayat' && (
+            <span style={{ fontSize: 13, color: 'var(--muted)', fontWeight: 500 }}>
+              Riwayat per toko
+            </span>
+          )}
         </div>
-        <div className="flex-row" style={{ gap: 6, flexWrap: 'wrap' }}>
-          {/* view toggle */}
+        <div className="flex-row" style={{ gap: 6 }}>
           <div className="seg" style={{ width: 'auto' }}>
             <button type="button"
-              style={{ background: view === 'harian' ? 'var(--accent)' : 'transparent', color: view === 'harian' ? '#211500' : 'var(--muted)' }}
+              style={{ background: view === 'harian' ? 'var(--accent)' : 'transparent', color: view === 'harian' ? '#211500' : 'var(--muted)', fontSize: 12 }}
               onClick={() => setView('harian')}>Harian</button>
             <button type="button"
-              style={{ background: view === 'riwayat' ? 'var(--accent)' : 'transparent', color: view === 'riwayat' ? '#211500' : 'var(--muted)' }}
+              style={{ background: view === 'riwayat' ? 'var(--accent)' : 'transparent', color: view === 'riwayat' ? '#211500' : 'var(--muted)', fontSize: 12 }}
               onClick={() => setView('riwayat')}>
-              <History style={{ width: 13, height: 13 }} /> Riwayat
+              <History style={{ width: 12, height: 12 }} /> Riwayat
             </button>
           </div>
           {view === 'harian' && admin && (
-            <button className="btn btn-ghost btn-sm" onClick={() => setShowPaste(s => !s)}>
-              <ClipboardPaste style={{ width: 14, height: 14 }} /> Paste
+            <button className="btn btn-ghost btn-sm" onClick={() => setShowPaste(s => !s)} style={{ fontSize: 12 }}>
+              <ClipboardPaste style={{ width: 13, height: 13 }} /> Paste
             </button>
           )}
         </div>
@@ -887,29 +896,26 @@ export default function TandaTerimaPage({ w }: Props) {
           {/* ── FILTER TOOLBAR ── */}
           <div className="tt-toolbar">
             {/* Mode kolom tanggal */}
-            <span className="tt-toolbar-label">Filter</span>
             <div className="seg" style={{ width: 'auto' }}>
               <button type="button"
-                style={{ background: dateMode === 'print' ? 'var(--accent)' : 'transparent', color: dateMode === 'print' ? '#211500' : 'var(--muted)' }}
+                style={{ background: dateMode === 'print' ? 'var(--accent)' : 'transparent', color: dateMode === 'print' ? '#211500' : 'var(--muted)', fontSize: 12, padding: '5px 10px' }}
                 onClick={() => { setDateMode('print'); setAllDates(false); setRangeMode(false); }}>Print</button>
               <button type="button"
-                style={{ background: dateMode === 'delv' ? 'var(--success)' : 'transparent', color: dateMode === 'delv' ? '#fff' : 'var(--muted)' }}
+                style={{ background: dateMode === 'delv' ? 'var(--success)' : 'transparent', color: dateMode === 'delv' ? '#fff' : 'var(--muted)', fontSize: 12, padding: '5px 10px' }}
                 onClick={() => { setDateMode('delv'); setAllDates(false); setRangeMode(false); }}>Kirim</button>
             </div>
-
-            <div className="tt-toolbar-sep" />
 
             {/* Mode — Hari / Range / dropdown rentang */}
             <div className="seg" style={{ width: 'auto' }}>
               <button type="button"
-                style={{ background: !rangeMode && !allDates ? 'var(--card3)' : 'transparent', color: !rangeMode && !allDates ? 'var(--text)' : 'var(--muted)' }}
+                style={{ background: !rangeMode && !allDates ? 'var(--card3)' : 'transparent', color: !rangeMode && !allDates ? 'var(--text)' : 'var(--muted)', fontSize: 12, padding: '5px 10px' }}
                 onClick={() => { setRangeMode(false); setAllDates(false); }}>Hari</button>
               <button type="button"
-                style={{ background: rangeMode ? 'var(--accent2)' : 'transparent', color: rangeMode ? '#fff' : 'var(--muted)' }}
+                style={{ background: rangeMode ? 'var(--accent2)' : 'transparent', color: rangeMode ? '#fff' : 'var(--muted)', fontSize: 12, padding: '5px 10px' }}
                 onClick={() => { setRangeMode(true); setAllDates(false); }}>Range</button>
             </div>
 
-            {/* Dropdown rentang — gantiin tombol "Semua" */}
+            {/* Dropdown rentang */}
             <select
               aria-label="Rentang data"
               value={allDates ? loadedMonths.length === 1 ? '1' : loadedMonths.length === 3 ? '3' : loadedMonths.length === 6 ? '6' : 'all' : '0'}
@@ -928,14 +934,14 @@ export default function TandaTerimaPage({ w }: Props) {
                 await loadRecords(months);
               }}
               style={{
-                padding: '4px 8px', fontSize: 12, fontWeight: 700,
+                padding: '5px 8px', fontSize: 12, fontWeight: 600,
                 background: allDates ? 'var(--accent)' : 'var(--card2)',
                 color: allDates ? '#211500' : 'var(--text-sub)',
-                border: '1px solid var(--border)', borderRadius: 7,
+                border: '1px solid var(--border)', borderRadius: 6,
                 cursor: 'pointer', fontFamily: 'inherit',
               }}>
-              <option value="0">Hari ini</option>
-              <option value="1">Bulan ini</option>
+              <option value="0">—</option>
+              <option value="1">1 Bulan</option>
               <option value="3">3 Bulan</option>
               <option value="6">6 Bulan</option>
               <option value="all">Semua</option>
@@ -945,23 +951,21 @@ export default function TandaTerimaPage({ w }: Props) {
             {!rangeMode && !allDates && (
               <input aria-label="Tanggal" type="date" value={selectedDate}
                 onChange={e => setSelectedDate(e.target.value)}
-                style={{ width: 145 }} />
+                style={{ width: 140, fontSize: 12, padding: '5px 8px' }} />
             )}
             {rangeMode && (
               <>
                 <input aria-label="Dari" type="date" value={rangeDari}
-                  onChange={e => setRangeDari(e.target.value)} style={{ width: 135 }} />
-                <span style={{ color: 'var(--muted)', fontWeight: 700 }}>—</span>
+                  onChange={e => setRangeDari(e.target.value)} style={{ width: 130, fontSize: 12, padding: '5px 8px' }} />
+                <span style={{ color: 'var(--muted)', fontWeight: 600, fontSize: 12 }}>—</span>
                 <input aria-label="Sampai" type="date" value={rangeSampai}
-                  onChange={e => setRangeSampai(e.target.value)} style={{ width: 135 }} />
+                  onChange={e => setRangeSampai(e.target.value)} style={{ width: 130, fontSize: 12, padding: '5px 8px' }} />
               </>
             )}
 
-            <div className="tt-toolbar-sep" />
-
             {/* Search */}
-            <div className="search-box" style={{ flex: '1 1 160px' }}>
-              <Search />
+            <div className="search-box" style={{ flex: '1 1 180px', minWidth: 180 }}>
+              <Search style={{ width: 15, height: 15 }} />
               <input
                 placeholder="Cari SDO / customer…"
                 value={q}
@@ -988,13 +992,28 @@ export default function TandaTerimaPage({ w }: Props) {
 
           {/* ── TABS GMS / TMS / IMK ── */}
           <div className="tt-tabs">
-            {FLEETS.map(c => (
-              <button key={c} className={`tt-tab${category === c ? ' active' : ''}`}
-                onClick={() => setCategory(c)}>
-                {c}
-                <span className="tt-tab-count">{catCounts[c]}</span>
-              </button>
-            ))}
+            {FLEETS.map(c => {
+              const catRows = dayRows.filter(r => rowCategory(r.angkutan) === c);
+              const kirim = catRows.filter(r => r.status_kirim === 'terkirim').length;
+              const pct = catRows.length > 0 ? (kirim / catRows.length) * 100 : 0;
+              return (
+                <button key={c} className={`tt-tab${category === c ? ' active' : ''}`}
+                  onClick={() => setCategory(c)}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%' }}>
+                    <span style={{ fontSize: 14, fontWeight: 700 }}>{c}</span>
+                    <span className="tt-tab-count">{catCounts[c]}</span>
+                    <div style={{ flex: 1, height: 4, background: 'var(--border)', borderRadius: 2, overflow: 'hidden', marginLeft: 'auto' }}>
+                      <div style={{
+                        width: `${pct}%`, height: '100%',
+                        background: pct >= 100 ? 'var(--success)' : pct >= 50 ? 'var(--accent)' : 'var(--warn)',
+                        transition: 'width 0.3s ease',
+                      }} />
+                    </div>
+                    <span style={{ fontSize: 11, color: 'var(--muted)', fontWeight: 600 }}>{Math.round(pct)}%</span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
 
           {/* Panel paste */}
