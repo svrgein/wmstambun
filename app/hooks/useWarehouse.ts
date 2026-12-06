@@ -1215,7 +1215,7 @@ export function useWarehouse() {
   const absenAdmin = user?.role === 'admin' || user?.role === 'superadmin';
 
   // Timestamp terakhir user ini sendiri update absen — untuk skip realtime fetch yg terlalu cepat
-  const absenLastSelfUpdate = React.useRef<number>(0);
+  const absenLastSelfUpdate = useRef<number>(0);
 
   const toggleAbsenStatus = async (a: Angkutan, tanggal: string, status: 'hadir' | 'tidak', existing?: AbsenHarian | null) => {
     if (!user?.id || !absenAdmin) {
