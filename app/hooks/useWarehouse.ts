@@ -1156,7 +1156,8 @@ export function useWarehouse() {
       })
       // Absen
       .on('postgres_changes', { event: '*', schema: 'public', table: 'absen_harian' }, () => {
-        void fetchAbsenData();
+        // Delay fetch — beri waktu state lokal settle dulu sebelum di-overwrite DB
+        setTimeout(() => { void fetchAbsenData(); }, 2000);
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'absen_catatan_harian' }, () => {
         void fetchAbsenData();
@@ -1241,7 +1242,6 @@ export function useWarehouse() {
       return;
     }
     const row = result.data as AbsenHarian;
-    // Update state lokal DULU — UI langsung berubah
     setAbsenRows(prev => {
       const idx = prev.findIndex(r =>
         r.id === row.id ||
@@ -1254,8 +1254,6 @@ export function useWarehouse() {
       }
       return [...prev, row];
     });
-    // Fetch ulang di background untuk pastiin sync
-    void fetchAbsenData();
     await supabase.from('audit_log').insert({
       user_id: user.id, tabel: 'absen_harian', aksi: found ? 'UPDATE' : 'INSERT',
       ringkasan: `Absen ${tanggal} — ${a.nama_sopir} (${a.nama_angkutan}) → ${status === 'hadir' ? `Hadir · ${row.jumlah_pallet ?? 0} pallet` : 'Tidak Hadir'}`,
@@ -1298,7 +1296,6 @@ export function useWarehouse() {
       return null;
     }
     const row = result.data as AbsenHarian;
-    // Update state lokal DULU — UI langsung berubah
     setAbsenRows(prev => {
       const idx = prev.findIndex(r =>
         r.id === row.id ||
@@ -1309,7 +1306,6 @@ export function useWarehouse() {
       next[idx] = row;
       return next;
     });
-    void fetchAbsenData();
     await supabase.from('audit_log').insert({
       user_id: user.id, tabel: 'absen_harian', aksi: id ? 'UPDATE' : 'INSERT',
       ringkasan: `Absen ${row.tanggal} ${row.jenis === 'bantuan' ? '(bantuan) ' : ''}${row.nama_sopir} → ${row.status === 'hadir' ? `Hadir · ${row.jumlah_pallet ?? 0} pallet${row.asal_pallet === 'gudang_lain' ? ' (bawa dari gudang lain)' : ''}` : 'Tidak Hadir'}${row.catatan ? ` — ${row.catatan}` : ''}`,
